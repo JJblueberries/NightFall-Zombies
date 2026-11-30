@@ -1,0 +1,10 @@
+{
+  "appId": "com.slablab.nightfall",
+  "appName": "Nightfall",
+  "webDir": "www",
+  "backgroundColor": "#05070b",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}

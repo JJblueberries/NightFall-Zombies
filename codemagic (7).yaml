@@ -1,0 +1,65 @@
+# Codemagic build file for Nightfall.
+# Builds the iPhone app on Codemagic's Macs and uploads it to TestFlight.
+#
+# Before the first build (one time, in Codemagic):
+#   Team settings > Integrations > Developer Portal > Manage keys > Add key
+#   Name the key exactly:  codemagic
+#   (It uses an App Store Connect API key: App Store Connect > Users and Access > Integrations > App Store Connect API.)
+
+workflows:
+  ios-testflight:
+    name: Nightfall to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.slablab.nightfall
+    scripts:
+      - name: Put game files in their folders (works whether GitHub kept the folders or flattened them)
+        script: |
+          mkdir -p www/fonts resources
+          if [ -f index.html ]; then mv index.html www/index.html; fi
+          for f in *.woff2; do if [ -f "$f" ]; then mv "$f" www/fonts/; fi; done
+          for f in AppIcon-1024.png splash-2732.png; do if [ -f "$f" ]; then mv "$f" resources/; fi; done
+          ls -R www resources
+          test -f www/index.html || { echo "ERROR: index.html is missing from the repo"; exit 1; }
+      - name: Install packages
+        script: |
+          npm install --legacy-peer-deps
+      - name: Create the iPhone project
+        script: |
+          npx cap add ios --packagemanager CocoaPods
+      - name: Apply Xcode settings (ads, tracking text, Game Center, build number)
+        script: |
+          python3 ios_setup.py
+      - name: Copy the game into the iPhone project
+        script: |
+          npx cap sync ios
+      - name: Set up code signing
+        script: |
+          xcode-project use-profiles
+      - name: Build the app
+        script: |
+          xcode-project build-ipa \
+            --workspace "ios/App/App.xcworkspace" \
+            --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false  # upload only; internal TestFlight testers get it automatically
