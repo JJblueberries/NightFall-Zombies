@@ -13,7 +13,7 @@ import os, plistlib, re, sys
 # Nightfall AdMob App ID (the one with "~")
 ADMOB_APP_ID = "ca-app-pub-6626731542445511~1713331362"
 # App Store version shown to players. Raise it for every update (1.0.1, 1.0.2, 1.1 ...).
-APP_VERSION = "1.1"
+APP_VERSION = "1.1.0"
 TRACKING_TEXT = "This lets us show you more relevant ads and keeps Nightfall free."
 # Google's own network ID. For higher ad revenue later, add the rest of Google's list:
 # https://developers.google.com/admob/ios/quick-start  ("Update your Info.plist")
